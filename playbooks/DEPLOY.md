@@ -90,6 +90,53 @@ el webhook):
 - Push a pre-prod → redeploya app de pre-prod
 - Push a cualquier otra rama → redeploya app de dev
 
+### Paso 0.3c — Detectar build strategy y crear archivo de config
+
+#### Análisis de complejidad
+Lee el repo y evalúa estos factores:
+
+SEÑALES de proyecto SIMPLE → usar Nixpacks:
+- Un solo servicio (backend sirve el frontend desde dist/)
+- Sin dependencias de sistema operativo específicas
+- Sin múltiples contenedores que necesiten coordinarse
+- package.json con scripts estándar (start, build)
+- Sin configuración especial de red entre servicios
+
+SEÑALES de proyecto COMPLEJO → usar Dockerfile:
+- Múltiples servicios independientes (backend + frontend en
+  puertos distintos, workers, colas, etc.)
+- Dependencias de SO específicas (ffmpeg, imagemagick, etc.)
+- Build process no estándar (múltiples etapas, assets especiales)
+- Requiere variables de red entre contenedores
+- Ya tiene un Dockerfile funcional en el repo
+
+#### Si decide Nixpacks:
+1. Verifica si existe nixpacks.toml en la raíz.
+2. Si NO existe, elige el template correcto de devops-templates:
+   - Backend + frontend/dist en mismo repo → legacy-monolith
+   - Solo backend Node → express
+   - Solo frontend Vite/React → react o vite-ts
+3. Copia el template al repo como nixpacks.toml en la raíz.
+4. Commit en la rama del entorno:
+   `chore: add nixpacks.toml from <template> template`
+5. Si YA existe nixpacks.toml → omite y continúa.
+
+#### Si decide Dockerfile:
+1. Verifica si existe Dockerfile en la raíz.
+2. Si NO existe, elige el template correcto de devops-templates:
+   - Backend Node → docker/node/Dockerfile
+   - Frontend React → docker/react/Dockerfile
+   - Monorepo → docker/monorepo/node-react/docker-compose.yml
+3. Copia el template al repo.
+4. Commit en la rama del entorno:
+   `chore: add Dockerfile from <template> template`
+5. Reporta la decisión tomada y los motivos.
+6. Si YA existe Dockerfile → omite y continúa.
+
+IMPORTANTE: reporta siempre qué estrategia eligió y por qué,
+para que el usuario pueda validar la decisión antes de continuar.
+PARA y espera confirmación del usuario antes de hacer el commit.
+
 ## Paso 1 — Detectar tipo de proyecto
 Lee el README.md de cada template en
 SmartTestingRD/devops-templates/nixpacks/ y compara sus
